@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 import { Navbar, Container, Nav, NavDropdown, Badge } from 'react-bootstrap';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useCart, useAuth } from '../context/AppContext';
-import { getCategories } from '../data/db';
+import { getCategories } from '../services/categoryService';
+import useFetch from '../hooks/useFetch';
 
 function NavBar() {
     const { cartCount } = useCart();
     const { user, logout } = useAuth();
     const location = useLocation();
     const [expanded, setExpanded] = useState(false);
-    const categories = getCategories();
+    const { data: categories } = useFetch(getCategories, []);
 
     // en celular el menu se cierra solo al cambiar de pagina
     useEffect(() => {
@@ -33,7 +34,7 @@ function NavBar() {
                             Productos
                         </Nav.Link>
                         <NavDropdown title="Categorías" id="menu-categorias">
-                            {categories.map(c => (
+                            {(categories || []).map(c => (
                                 <NavDropdown.Item key={c.id} as={Link} to={`/categorias/${c.id}`}>
                                     {c.name}
                                 </NavDropdown.Item>
@@ -71,6 +72,9 @@ function NavBar() {
                                         Panel de administración
                                     </NavDropdown.Item>
                                 )}
+                                <NavDropdown.Item as={Link} to="/mis-compras">
+                                    Mis compras
+                                </NavDropdown.Item>
                                 <NavDropdown.Item onClick={logout}>Cerrar sesión</NavDropdown.Item>
                             </NavDropdown>
                         ) : (

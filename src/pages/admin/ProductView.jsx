@@ -1,15 +1,18 @@
 import { useParams, Link } from 'react-router-dom';
-import { Card, Row, Col, Button, Badge } from 'react-bootstrap';
-import { getProductById } from '../../data/db';
+import { Card, Row, Col, Button, Badge, Alert } from 'react-bootstrap';
+import Loading from '../../components/common/Loading';
+import { getProduct } from '../../services/productService';
+import useFetch from '../../hooks/useFetch';
 import { formatPrice } from '../../utils/helpers';
 
 // "mostrar producto" del panel de administrador
 function ProductView() {
     const { id } = useParams();
-    const product = getProductById(id);
+    const { data: product, loading, error } = useFetch(() => getProduct(id), [id]);
 
-    if (!product) {
-        return <p>No se encontró el producto.</p>;
+    if (loading) return <Loading />;
+    if (error || !product) {
+        return <Alert variant="danger">{error || 'No se encontró el producto.'}</Alert>;
     }
 
     return (

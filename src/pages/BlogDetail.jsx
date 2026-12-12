@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { BLOGS } from '../data/roots.mock';
+import { BLOGS } from '../data/blogs';
 
 function BlogDetail() {
     const { id } = useParams();

@@ -1,15 +1,18 @@
 import { useParams, Link } from 'react-router-dom';
-import { Card, Badge, Button } from 'react-bootstrap';
+import { Card, Badge, Button, Alert } from 'react-bootstrap';
 import OrderInfo from '../../components/orders/OrderInfo';
-import { getOrderById } from '../../data/db';
+import Loading from '../../components/common/Loading';
+import { getOrder } from '../../services/orderService';
+import useFetch from '../../hooks/useFetch';
 
 // "mostrar boleta" del panel de administrador
 function OrderDetail() {
     const { id } = useParams();
-    const order = getOrderById(id);
+    const { data: order, loading, error } = useFetch(() => getOrder(id), [id]);
 
-    if (!order) {
-        return <p>No se encontró la orden.</p>;
+    if (loading) return <Loading />;
+    if (error || !order) {
+        return <Alert variant="danger">{error || 'No se encontró la orden.'}</Alert>;
     }
 
     return (

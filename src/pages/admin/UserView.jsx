@@ -1,18 +1,19 @@
 import { useParams, Link } from 'react-router-dom';
-import { Card, Row, Col, Table, Badge, Button } from 'react-bootstrap';
-import { getUserById, getOrdersByEmail } from '../../data/db';
+import { Card, Row, Col, Table, Badge, Button, Alert } from 'react-bootstrap';
+import Loading from '../../components/common/Loading';
+import { getUser, getUserOrders } from '../../services/userService';
+import useFetch from '../../hooks/useFetch';
 import { formatPrice } from '../../utils/helpers';
 
 // "mostrar usuario" con su historial de compras
 function UserView() {
     const { id } = useParams();
-    const user = getUserById(id);
+    const { data, loading, error } = useFetch(() => Promise.all([getUser(id), getUserOrders(id)]), [id]);
 
-    if (!user) {
-        return <p>No se encontró el usuario.</p>;
-    }
+    if (loading) return <Loading />;
+    if (error) return <Alert variant="danger">{error}</Alert>;
 
-    const orders = getOrdersByEmail(user.email);
+    const [user, orders] = data;
 
     return (
         <>
@@ -25,6 +26,9 @@ function UserView() {
                         <Badge bg={user.role === 'admin' ? 'dark' : 'secondary'}>{user.role}</Badge>
                     </div>
                     <Row className="small g-2">
+                        <Col md={6}>
+                            <strong>RUN:</strong> {user.run}
+                        </Col>
                         <Col md={6}>
                             <strong>Correo:</strong> {user.email}
                         </Col>
