@@ -1,14 +1,19 @@
-import { Row, Col, Card, Button } from 'react-bootstrap';
+import { Row, Col, Card, Button, Alert } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import ProductGrid from '../components/products/ProductGrid';
+import Loading from '../components/common/Loading';
 import { useCart } from '../context/AppContext';
-import { getProducts, getCategories } from '../data/db';
+import { getProducts } from '../services/productService';
+import { getCategories } from '../services/categoryService';
+import useFetch from '../hooks/useFetch';
 
 function Home() {
     const { addToCart } = useCart();
+    const products = useFetch(getProducts, []);
+    const categories = useFetch(getCategories, []);
+
     // en el inicio mostramos solo los primeros 4 productos
-    const featured = getProducts().slice(0, 4);
-    const categories = getCategories();
+    const featured = (products.data || []).slice(0, 4);
 
     return (
         <>
@@ -32,13 +37,15 @@ function Home() {
 
             <section className="mb-5">
                 <h2 className="text-center mb-4">Productos destacados</h2>
-                <ProductGrid items={featured} onAdd={addToCart} />
+                {products.loading && <Loading />}
+                {products.error && <Alert variant="danger">{products.error}</Alert>}
+                {!products.loading && !products.error && <ProductGrid items={featured} onAdd={addToCart} />}
             </section>
 
             <section className="mb-5">
                 <h2 className="text-center mb-4">Categorías</h2>
                 <Row xs={1} md={3} className="g-3">
-                    {categories.map(c => (
+                    {(categories.data || []).map(c => (
                         <Col key={c.id}>
                             <Card as={Link} to={`/categorias/${c.id}`} className="h-100 text-decoration-none category-card">
                                 <Card.Img variant="top" src={c.imageUrl} alt={c.name} />

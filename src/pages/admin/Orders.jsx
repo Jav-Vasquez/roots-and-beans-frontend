@@ -1,11 +1,18 @@
 import { Link } from 'react-router-dom';
 import { Table, Badge, Button, Alert } from 'react-bootstrap';
-import { getOrders } from '../../data/db';
+import Loading from '../../components/common/Loading';
+import { getOrders } from '../../services/orderService';
+import useFetch from '../../hooks/useFetch';
 import { formatPrice } from '../../utils/helpers';
 
 function Orders() {
-    // las ordenes mas nuevas primero
-    const orders = [...getOrders()].reverse();
+    // el backend ya las devuelve de la mas nueva a la mas antigua
+    const { data, loading, error } = useFetch(getOrders, []);
+
+    if (loading) return <Loading />;
+    if (error) return <Alert variant="danger">{error}</Alert>;
+
+    const orders = data;
 
     return (
         <>

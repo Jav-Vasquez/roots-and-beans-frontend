@@ -1,17 +1,22 @@
 import { useParams, Link } from 'react-router-dom';
 import { Card, Button, Alert } from 'react-bootstrap';
 import OrderInfo from '../components/orders/OrderInfo';
-import { getOrderById, PAYMENT_LIMIT } from '../data/db';
+import Loading from '../components/common/Loading';
+import { getOrder, PAYMENT_LIMIT } from '../services/orderService';
+import useFetch from '../hooks/useFetch';
 import { formatPrice } from '../utils/helpers';
 
 function PaymentError() {
     const { id } = useParams();
-    const order = getOrderById(id);
+    const { data: order, loading, error } = useFetch(() => getOrder(id), [id]);
 
-    if (!order) {
+    if (loading) return <Loading />;
+
+    if (error || !order) {
         return (
             <div className="text-center">
                 <h2>No encontramos la compra</h2>
+                <p className="text-muted">{error}</p>
                 <Link to="/">Volver al inicio</Link>
             </div>
         );

@@ -2,17 +2,23 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Card, Button, Alert } from 'react-bootstrap';
 import OrderInfo from '../components/orders/OrderInfo';
-import { getOrderById } from '../data/db';
+import Loading from '../components/common/Loading';
+import { getOrder } from '../services/orderService';
+import useFetch from '../hooks/useFetch';
 
 function PaymentSuccess() {
     const { id } = useParams();
-    const order = getOrderById(id);
+    // GET /api/orders/:id (el backend revisa que la orden sea del usuario que pregunta)
+    const { data: order, loading, error } = useFetch(() => getOrder(id), [id]);
     const [sent, setSent] = useState(false);
 
-    if (!order) {
+    if (loading) return <Loading />;
+
+    if (error || !order) {
         return (
             <div className="text-center">
                 <h2>No encontramos la compra</h2>
+                <p className="text-muted">{error}</p>
                 <Link to="/">Volver al inicio</Link>
             </div>
         );
@@ -24,7 +30,7 @@ function PaymentSuccess() {
                 <div className="d-flex flex-wrap justify-content-between gap-2 mb-3">
                     <h2 className="h4 text-success mb-0">Se ha realizado la compra. Nro #{order.number}</h2>
                     <small className="text-muted">
-                        Código orden: ORDER{String(order.id).padStart(5, '0')} · {order.date}
+                        Código orden: ORDER{String(order.id).padStart(5, '0')} | {order.date}
                     </small>
                 </div>
 

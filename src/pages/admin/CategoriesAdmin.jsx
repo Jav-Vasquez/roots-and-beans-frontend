@@ -1,21 +1,28 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Table, Button, Alert } from 'react-bootstrap';
-import { getCategories, getProducts, deleteCategory } from '../../data/db';
+import Loading from '../../components/common/Loading';
+import { getCategories, deleteCategory } from '../../services/categoryService';
+import { getErrorMessage } from '../../services/api';
+import useFetch from '../../hooks/useFetch';
 
 function CategoriesAdmin() {
-    const [categories, setCategories] = useState(getCategories());
+    const location = useLocation();
+    const { data: categories, setData: setCategories, loading, error: loadError } = useFetch(getCategories, []);
     const [error, setError] = useState('');
-    const products = getProducts();
+    const [message, setMessage] = useState(location.state?.message || '');
 
-    const remove = category => {
+    const remove = async category => {
         if (!window.confirm(`¿Eliminar la categoría ${category.name}?`)) return;
-
-        if (deleteCategory(category.id)) {
+        try {
+            await deleteCategory(category.id);
+            setCategories(prev => prev.filter(c => c.id !== category.id));
+            setMessage(`${category.name} fue eliminada`);
             setError('');
-            setCategories(getCategories());
-        } else {
-            setError(`No se puede eliminar ${category.name} porque todavía tiene productos.`);
+        } catch (err) {
+            // si todavia tiene productos el backend responde 409 con el motivo
+            setError(getErrorMessage(err));
+            setMessage('');
         }
     };
 
@@ -28,37 +35,45 @@ function CategoriesAdmin() {
                 </Button>
             </div>
 
-            {error && <Alert variant="danger">{error}</Alert>}
+            {message && (
+                <Alert variant="success" dismissible onClose={() => setMessage('')}>
+                    {message}
+                </Alert>
+            )}
+            {(error || loadError) && <Alert variant="danger">{error || loadError}</Alert>}
+            {loading && <Loading />}
 
-            <Table responsive striped className="bg-white align-middle">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nombre</th>
-                        <th>Descripción</th>
-                        <th>Productos</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {categories.map(c => (
-                        <tr key={c.id}>
-                            <td>{c.id}</td>
-                            <td>{c.name}</td>
-                            <td>{c.description}</td>
-                            <td>{products.filter(p => p.category === c.name).length}</td>
-                            <td className="text-nowrap">
-                                <Button as={Link} to={`/admin/categorias/${c.id}/editar`} size="sm" variant="outline-primary" className="me-1">
-                                    Editar
-                                </Button>
-                                <Button size="sm" variant="outline-danger" onClick={() => remove(c)}>
-                                    Eliminar
-                                </Button>
-                            </td>
+            {!loading && categories && (
+                <Table responsive striped className="bg-white align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Productos</th>
+                            <th>Acciones</th>
                         </tr>
-                    ))}
-                </tbody>
-            </Table>
+                    </thead>
+                    <tbody>
+                        {categories.map(c => (
+                            <tr key={c.id}>
+                                <td>{c.id}</td>
+                                <td>{c.name}</td>
+                                <td>{c.description}</td>
+                                <td>{c.productCount}</td>
+                                <td className="text-nowrap">
+                                    <Button as={Link} to={`/admin/categorias/${c.id}/editar`} size="sm" variant="outline-primary" className="me-1">
+                                        Editar
+                                    </Button>
+                                    <Button size="sm" variant="outline-danger" onClick={() => remove(c)}>
+                                        Eliminar
+                                    </Button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </Table>
+            )}
         </>
     );
 }
