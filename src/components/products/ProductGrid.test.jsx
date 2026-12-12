@@ -11,7 +11,7 @@ describe('Componente ProductGrid', () => {
     ];
 
     it('renderiza una tarjeta por cada producto y le pasa el producto correcto a onAdd', async () => {
-        const onAdd = jasmine.createSpy('onAdd');
+        const onAdd = jest.fn();
         render(
             <MemoryRouter>
                 <ProductGrid items={items} onAdd={onAdd} />

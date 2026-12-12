@@ -1,4 +1,4 @@
-import { formatPrice, getFinalPrice, calcTotal, isValidEmail } from './helpers';
+import { formatPrice, getFinalPrice, calcTotal, isValidEmail, isValidName, normalizeRun, isValidRun } from './helpers';
 
 describe('Funciones de helpers.js', () => {
     it('formatPrice deja el precio con signo peso y separador de miles', () => {
@@ -19,10 +19,31 @@ describe('Funciones de helpers.js', () => {
     });
 
     it('isValidEmail solo acepta correos duoc, profesor duoc y gmail', () => {
-        expect(isValidEmail('ana@duoc.cl')).toBeTrue();
-        expect(isValidEmail('profe@profesor.duoc.cl')).toBeTrue();
-        expect(isValidEmail('ana@gmail.com')).toBeTrue();
-        expect(isValidEmail('ana@hotmail.com')).toBeFalse();
-        expect(isValidEmail('sin-arroba.cl')).toBeFalse();
+        expect(isValidEmail('ana@duoc.cl')).toBe(true);
+        expect(isValidEmail('profe@profesor.duoc.cl')).toBe(true);
+        expect(isValidEmail('ana@gmail.com')).toBe(true);
+        expect(isValidEmail('ana@hotmail.com')).toBe(false);
+        expect(isValidEmail('sin-arroba.cl')).toBe(false);
+    });
+});
+
+describe('Validación de nombres y RUN (helpers.js)', () => {
+    it('isValidName acepta letras con tilde y rechaza números o textos muy cortos', () => {
+        expect(isValidName('María José')).toBe(true);
+        expect(isValidName("O'Higgins")).toBe(true);
+        expect(isValidName('Ana123')).toBe(false);
+        expect(isValidName('A')).toBe(false);
+    });
+
+    it('normalizeRun saca los puntos y deja el guion antes del dígito verificador', () => {
+        expect(normalizeRun('20.123.456-5')).toBe('20123456-5');
+        expect(normalizeRun('12345678k')).toBe('12345678-K');
+    });
+
+    it('isValidRun calcula el dígito verificador con módulo 11', () => {
+        expect(isValidRun('20.123.456-5')).toBe(true);
+        expect(isValidRun('11111111-1')).toBe(true);
+        expect(isValidRun('20123456-4')).toBe(false);
+        expect(isValidRun('123')).toBe(false);
     });
 });
