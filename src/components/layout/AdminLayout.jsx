@@ -1,4 +1,4 @@
-import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Navbar, Container, Row, Col, Nav, Button } from 'react-bootstrap';
 import { useAuth } from '../../context/AppContext';
 
@@ -16,11 +16,7 @@ function AdminLayout() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    // si no hay sesion de administrador se manda al login
-    if (!user || user.role !== 'admin') {
-        return <Navigate to="/login" replace />;
-    }
-
+    // el acceso ya lo revisa ProtectedRoute en routes.js (solo rol admin)
     const closeSession = () => {
         logout();
         navigate('/');
@@ -28,18 +24,20 @@ function AdminLayout() {
 
     return (
         <>
-            <Navbar variant="dark" className="admin-top">
-                <Container fluid>
-                    <Navbar.Brand as={Link} to="/admin">
-                        Roots & Beans · Administración
-                    </Navbar.Brand>
-                    <Navbar.Text className="text-white small">{user.name}</Navbar.Text>
-                </Container>
-            </Navbar>
+            <header>
+                <Navbar variant="dark" className="admin-top">
+                    <Container fluid>
+                        <Navbar.Brand as={Link} to="/admin">
+                            Roots & Beans - Administración
+                        </Navbar.Brand>
+                        <Navbar.Text className="text-white small">{user.name}</Navbar.Text>
+                    </Container>
+                </Navbar>
+            </header>
 
             <Container fluid>
                 <Row>
-                    <Col md={3} lg={2} className="admin-sidebar py-3">
+                    <Col as="aside" md={3} lg={2} className="admin-sidebar py-3" aria-label="Menú del administrador">
                         <Nav variant="pills" className="flex-column">
                             {links.map(link => (
                                 <Nav.Link key={link.to} as={NavLink} to={link.to} end={link.end}>
@@ -57,7 +55,7 @@ function AdminLayout() {
                             </Button>
                         </div>
                     </Col>
-                    <Col md={9} lg={10} className="py-4">
+                    <Col as="main" md={9} lg={10} className="py-4">
                         <Outlet />
                     </Col>
                 </Row>
