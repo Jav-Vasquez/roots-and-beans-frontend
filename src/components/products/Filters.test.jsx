@@ -10,12 +10,12 @@ describe('Componente Filters', () => {
 
         expect(screen.getAllByRole('button').length).toBe(4);
         expect(screen.getByText('8')).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Té' }).classList.contains('btn-success')).toBeTrue();
-        expect(screen.getByRole('button', { name: 'Café' }).classList.contains('btn-outline-success')).toBeTrue();
+        expect(screen.getByRole('button', { name: 'Té' }).classList.contains('btn-success')).toBe(true);
+        expect(screen.getByRole('button', { name: 'Café' }).classList.contains('btn-outline-success')).toBe(true);
     });
 
     it('llama a onChange con la categoría al hacer clic en su botón', async () => {
-        const onChange = jasmine.createSpy('onChange');
+        const onChange = jest.fn();
         render(<Filters current="all" onChange={onChange} options={options} total={8} />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Accesorios' }));
