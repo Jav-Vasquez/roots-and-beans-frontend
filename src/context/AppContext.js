@@ -1,23 +1,49 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { checkLogin } from '../data/db';
+import * as authService from '../services/authService';
+import { TOKEN_KEY, SESSION_KEY } from '../services/api';
 import { calcTotal, getFinalPrice } from '../utils/helpers';
 
 // contexto global de la app: carrito de compras y sesion del usuario
 const AppContext = createContext(null);
 
 function loadFromStorage(key, initialValue) {
-    const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : initialValue;
+    try {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : initialValue;
+    } catch {
+        return initialValue;
+    }
 }
 
 export function AppProvider({ children }) {
     const [cart, setCart] = useState(() => loadFromStorage('rb_cart', []));
-    const [user, setUser] = useState(() => loadFromStorage('rb_session', null));
+    // la sesion solo es valida si tambien esta el token
+    const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? loadFromStorage(SESSION_KEY, null) : null));
 
     // cada vez que cambia el carrito se guarda en localStorage
     useEffect(() => {
         localStorage.setItem('rb_cart', JSON.stringify(cart));
     }, [cart]);
+
+    // si el backend rechaza el token (vencido o modificado) api.js avisa con este evento
+    useEffect(() => {
+        const onLogout = () => setUser(null);
+        window.addEventListener('rb:logout', onLogout);
+        return () => window.removeEventListener('rb:logout', onLogout);
+    }, []);
+
+    // al abrir la pagina se confirma con el backend que el token guardado sigue siendo valido
+    useEffect(() => {
+        if (localStorage.getItem(TOKEN_KEY)) {
+            authService
+                .getMe()
+                .then(me => {
+                    setUser(me);
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(me));
+                })
+                .catch(() => {});
+        }
+    }, []);
 
     const addToCart = (product, quantity = 1) => {
         setCart(prev => {
@@ -45,24 +71,32 @@ export function AppProvider({ children }) {
 
     const clearCart = () => setCart([]);
 
-    // guardamos la sesion sin la contraseña
+    // guarda los datos del usuario (nunca la contraseña, el backend no la devuelve)
     const saveSession = data => {
-        const { password, ...session } = data;
-        setUser(session);
-        localStorage.setItem('rb_session', JSON.stringify(session));
+        setUser(data);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(data));
     };
 
-    const login = (email, password) => {
-        const found = checkLogin(email, password);
-        if (found) {
-            saveSession(found);
-        }
-        return found;
+    // pide el token al backend; si las credenciales no sirven axios lanza el error y lo muestra el Login
+    const login = async (email, password) => {
+        const { token, user: logged } = await authService.login(email, password);
+        localStorage.setItem(TOKEN_KEY, token);
+        saveSession(logged);
+        return logged;
+    };
+
+    // crea la cuenta y deja la sesion iniciada
+    const register = async data => {
+        const { token, user: created } = await authService.register(data);
+        localStorage.setItem(TOKEN_KEY, token);
+        saveSession(created);
+        return created;
     };
 
     const logout = () => {
         setUser(null);
-        localStorage.removeItem('rb_session');
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(SESSION_KEY);
     };
 
     const value = {
@@ -74,7 +108,9 @@ export function AppProvider({ children }) {
         removeFromCart,
         clearCart,
         user,
+        isAdmin: user?.role === 'admin',
         login,
+        register,
         logout,
         saveSession
     };
