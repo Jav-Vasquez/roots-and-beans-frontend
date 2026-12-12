@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import StoreLayout from '../components/layout/StoreLayout';
 import AdminLayout from '../components/layout/AdminLayout';
+import ProtectedRoute from '../components/routes/ProtectedRoute';
 
 // vistas de la tienda
 import Home from '../pages/Home';
@@ -12,12 +13,14 @@ import Cart from '../pages/Cart';
 import Checkout from '../pages/Checkout';
 import PaymentSuccess from '../pages/PaymentSuccess';
 import PaymentError from '../pages/PaymentError';
+import MyOrders from '../pages/MyOrders';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
 import About from '../pages/About';
 import Blogs from '../pages/Blogs';
 import BlogDetail from '../pages/BlogDetail';
 import Contact from '../pages/Contact';
+import Forbidden from '../pages/Forbidden';
 import NotFound from '../pages/NotFound';
 
 // vistas del administrador
@@ -49,20 +52,34 @@ function AppRoutes() {
                     <Route path="/categorias/:id" element={<Categories />} />
                     <Route path="/ofertas" element={<Offers />} />
                     <Route path="/carrito" element={<Cart />} />
-                    <Route path="/checkout" element={<Checkout />} />
-                    <Route path="/compra/exitosa/:id" element={<PaymentSuccess />} />
-                    <Route path="/compra/error/:id" element={<PaymentError />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/registro" element={<Register />} />
                     <Route path="/nosotros" element={<About />} />
                     <Route path="/blogs" element={<Blogs />} />
                     <Route path="/blogs/:id" element={<BlogDetail />} />
                     <Route path="/contacto" element={<Contact />} />
+                    <Route path="/sin-permiso" element={<Forbidden />} />
+
+                    {/* rutas que necesitan sesion iniciada (cualquier rol) */}
+                    <Route element={<ProtectedRoute />}>
+                        <Route path="/checkout" element={<Checkout />} />
+                        <Route path="/compra/exitosa/:id" element={<PaymentSuccess />} />
+                        <Route path="/compra/error/:id" element={<PaymentError />} />
+                        <Route path="/mis-compras" element={<MyOrders />} />
+                    </Route>
+
                     <Route path="*" element={<NotFound />} />
                 </Route>
 
-                {/* panel de administrador: AdminLayout revisa que el usuario sea admin */}
-                <Route path="/admin" element={<AdminLayout />}>
+                {/* panel de administrador: solo con rol admin */}
+                <Route
+                    path="/admin"
+                    element={
+                        <ProtectedRoute role="admin">
+                            <AdminLayout />
+                        </ProtectedRoute>
+                    }
+                >
                     <Route index element={<Dashboard />} />
                     <Route path="ordenes" element={<Orders />} />
                     <Route path="ordenes/:id" element={<OrderDetail />} />
