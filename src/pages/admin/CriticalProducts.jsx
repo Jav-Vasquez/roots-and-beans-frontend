@@ -1,10 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Table, Button, Alert } from 'react-bootstrap';
-import { getCriticalProducts } from '../../data/db';
+import Loading from '../../components/common/Loading';
+import { getCriticalProducts } from '../../services/productService';
+import useFetch from '../../hooks/useFetch';
 
-// productos con stock igual o menor a su stock critico
+// productos con stock igual o menor a su stock critico (GET /api/products/critical)
 function CriticalProducts() {
-    const products = getCriticalProducts();
+    const { data, loading, error } = useFetch(getCriticalProducts, []);
+
+    if (loading) return <Loading />;
+    if (error) return <Alert variant="danger">{error}</Alert>;
+
+    const products = data;
 
     return (
         <>
