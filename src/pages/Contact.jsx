@@ -55,12 +55,12 @@ function Contact() {
                 <Form onSubmit={onSubmit} noValidate>
                     <Form.Group className="mb-3" controlId="name">
                         <Form.Label>Nombre</Form.Label>
-                        <Form.Control name="name" maxLength={100} placeholder="Ej: Juan Pérez" />
+                        <Form.Control name="name" autoComplete="name" maxLength={100} placeholder="Ej: Juan Pérez" />
                     </Form.Group>
 
                     <Form.Group className="mb-3" controlId="email">
                         <Form.Label>Correo</Form.Label>
-                        <Form.Control type="email" name="email" maxLength={100} placeholder="ejemplo@duoc.cl" />
+                        <Form.Control type="email" name="email" autoComplete="email" maxLength={100} placeholder="ejemplo@duoc.cl" />
                         <Form.Text>Solo se aceptan correos @duoc.cl, @profesor.duoc.cl y @gmail.com</Form.Text>
                     </Form.Group>
 
@@ -80,6 +80,8 @@ function Contact() {
                             as="textarea"
                             rows={4}
                             name="message"
+                            autoComplete="off"
+                            placeholder="Cuéntanos en qué te podemos ayudar"
                             maxLength={MAX_MESSAGE}
                             value={message}
                             onChange={e => setMessage(e.target.value)}

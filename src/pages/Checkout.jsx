@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Card, Row, Col, Form, Button, Badge, Alert } from 'react-bootstrap';
+import { Card, Row, Col, Form, Button, Badge, Alert, Spinner } from 'react-bootstrap';
 import CartTable from '../components/cart/CartTable';
 import { useCart, useAuth } from '../context/AppContext';
-import { createOrder } from '../data/db';
-import { REGIONS } from '../data/roots.mock';
-import { formatPrice, isValidEmail } from '../utils/helpers';
+import { createOrder } from '../services/orderService';
+import { getErrorMessage, getFieldErrors } from '../services/api';
+import { REGIONS } from '../data/regions';
+import { formatPrice } from '../utils/helpers';
+import { validateCheckout, hasErrors } from '../utils/validators';
 
 function Checkout() {
     const { cart, cartTotal, clearCart } = useCart();
@@ -24,6 +26,8 @@ function Checkout() {
         notes: ''
     });
     const [errors, setErrors] = useState({});
+    const [serverError, setServerError] = useState('');
+    const [sending, setSending] = useState(false);
 
     if (cart.length === 0) {
         return (
@@ -43,31 +47,34 @@ function Checkout() {
         } else {
             setForm({ ...form, [name]: value });
         }
+        // al corregir un campo se quita su error
+        if (errors[name]) {
+            setErrors({ ...errors, [name]: '' });
+        }
     };
 
-    const validate = () => {
-        const errs = {};
-        if (!form.name.trim()) errs.name = 'El nombre es obligatorio';
-        if (!form.lastName.trim()) errs.lastName = 'Los apellidos son obligatorios';
-        if (!isValidEmail(form.email)) errs.email = 'Ingresa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com';
-        if (!form.street.trim()) errs.street = 'La calle es obligatoria';
-        if (!form.region) errs.region = 'Selecciona una región';
-        if (!form.commune) errs.commune = 'Selecciona una comuna';
-        return errs;
-    };
-
-    const onSubmit = e => {
+    const onSubmit = async e => {
         e.preventDefault();
-        const errs = validate();
+        const errs = validateCheckout(form);
         setErrors(errs);
-        if (Object.keys(errs).length > 0) return;
+        setServerError('');
+        if (hasErrors(errs)) return;
 
-        const order = createOrder(form, cart, cartTotal);
-        if (order.status === 'Pagada') {
-            clearCart();
-            navigate(`/compra/exitosa/${order.id}`);
-        } else {
-            navigate(`/compra/error/${order.id}`);
+        setSending(true);
+        try {
+            // POST /api/orders: el backend calcula el total, simula el pago y descuenta stock
+            const order = await createOrder(form, cart);
+            if (order.status === 'Pagada') {
+                clearCart();
+                navigate(`/compra/exitosa/${order.id}`);
+            } else {
+                navigate(`/compra/error/${order.id}`);
+            }
+        } catch (err) {
+            setErrors(getFieldErrors(err));
+            setServerError(getErrorMessage(err));
+        } finally {
+            setSending(false);
         }
     };
 
@@ -86,22 +93,53 @@ function Checkout() {
 
                 <CartTable items={cart} />
 
+                {serverError && (
+                    <Alert variant="danger" className="mt-3">
+                        {serverError}
+                    </Alert>
+                )}
+
                 <Form noValidate onSubmit={onSubmit} className="mt-4">
                     <h5>Información del cliente</h5>
                     <Row className="g-3 mb-4">
                         <Form.Group as={Col} md={6} controlId="name">
                             <Form.Label>Nombre*</Form.Label>
-                            <Form.Control name="name" value={form.name} onChange={onChange} isInvalid={!!errors.name} />
+                            <Form.Control
+                                name="name"
+                                autoComplete="given-name"
+                                placeholder="Ej: Ana"
+                                maxLength={50}
+                                value={form.name}
+                                onChange={onChange}
+                                isInvalid={!!errors.name}
+                            />
                             <Form.Control.Feedback type="invalid">{errors.name}</Form.Control.Feedback>
                         </Form.Group>
                         <Form.Group as={Col} md={6} controlId="lastName">
                             <Form.Label>Apellidos*</Form.Label>
-                            <Form.Control name="lastName" value={form.lastName} onChange={onChange} isInvalid={!!errors.lastName} />
+                            <Form.Control
+                                name="lastName"
+                                autoComplete="family-name"
+                                placeholder="Ej: Rojas Pérez"
+                                maxLength={50}
+                                value={form.lastName}
+                                onChange={onChange}
+                                isInvalid={!!errors.lastName}
+                            />
                             <Form.Control.Feedback type="invalid">{errors.lastName}</Form.Control.Feedback>
                         </Form.Group>
                         <Form.Group as={Col} md={6} controlId="email">
                             <Form.Label>Correo*</Form.Label>
-                            <Form.Control type="email" name="email" value={form.email} onChange={onChange} isInvalid={!!errors.email} />
+                            <Form.Control
+                                type="email"
+                                name="email"
+                                autoComplete="email"
+                                placeholder="nombre@gmail.com"
+                                maxLength={100}
+                                value={form.email}
+                                onChange={onChange}
+                                isInvalid={!!errors.email}
+                            />
                             <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
                         </Form.Group>
                     </Row>
@@ -110,16 +148,39 @@ function Checkout() {
                     <Row className="g-3 mb-4">
                         <Form.Group as={Col} md={6} controlId="street">
                             <Form.Label>Calle*</Form.Label>
-                            <Form.Control name="street" value={form.street} onChange={onChange} isInvalid={!!errors.street} />
+                            <Form.Control
+                                name="street"
+                                autoComplete="address-line1"
+                                placeholder="Ej: Los Aromos 123"
+                                maxLength={120}
+                                value={form.street}
+                                onChange={onChange}
+                                isInvalid={!!errors.street}
+                            />
                             <Form.Control.Feedback type="invalid">{errors.street}</Form.Control.Feedback>
                         </Form.Group>
                         <Form.Group as={Col} md={6} controlId="apartment">
                             <Form.Label>Departamento (opcional)</Form.Label>
-                            <Form.Control name="apartment" placeholder="Ej: 603" value={form.apartment} onChange={onChange} />
+                            <Form.Control
+                                name="apartment"
+                                autoComplete="address-line2"
+                                placeholder="Ej: 603"
+                                maxLength={10}
+                                value={form.apartment}
+                                onChange={onChange}
+                                isInvalid={!!errors.apartment}
+                            />
+                            <Form.Control.Feedback type="invalid">{errors.apartment}</Form.Control.Feedback>
                         </Form.Group>
                         <Form.Group as={Col} md={6} controlId="region">
                             <Form.Label>Región*</Form.Label>
-                            <Form.Select name="region" value={form.region} onChange={onChange} isInvalid={!!errors.region}>
+                            <Form.Select
+                                name="region"
+                                autoComplete="address-level1"
+                                value={form.region}
+                                onChange={onChange}
+                                isInvalid={!!errors.region}
+                            >
                                 <option value="">Selecciona una región</option>
                                 {Object.keys(REGIONS).map(r => (
                                     <option key={r} value={r}>
@@ -133,6 +194,7 @@ function Checkout() {
                             <Form.Label>Comuna*</Form.Label>
                             <Form.Select
                                 name="commune"
+                                autoComplete="address-level2"
                                 value={form.commune}
                                 onChange={onChange}
                                 isInvalid={!!errors.commune}
@@ -154,16 +216,20 @@ function Checkout() {
                                 as="textarea"
                                 rows={2}
                                 name="notes"
+                                autoComplete="off"
+                                maxLength={300}
                                 placeholder="Ej: entre calles, color del edificio, no tiene timbre"
                                 value={form.notes}
                                 onChange={onChange}
+                                isInvalid={!!errors.notes}
                             />
+                            <Form.Control.Feedback type="invalid">{errors.notes}</Form.Control.Feedback>
                         </Form.Group>
                     </Row>
 
                     <div className="text-end">
-                        <Button type="submit" variant="verde" size="lg">
-                            Pagar ahora {formatPrice(cartTotal)}
+                        <Button type="submit" variant="verde" size="lg" disabled={sending}>
+                            {sending ? <Spinner animation="border" size="sm" /> : `Pagar ahora ${formatPrice(cartTotal)}`}
                         </Button>
                     </div>
                 </Form>

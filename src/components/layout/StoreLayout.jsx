@@ -15,7 +15,10 @@ function StoreLayout() {
 
     return (
         <>
-            <NavBar />
+            {/* header > nav (Navbar de bootstrap ya genera la etiqueta nav) */}
+            <header>
+                <NavBar />
+            </header>
             <main className="py-4">
                 <Container>
                     <Outlet />

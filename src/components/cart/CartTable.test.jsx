@@ -17,8 +17,8 @@ describe('Componente CartTable', () => {
     });
 
     it('con onChangeQuantity y onRemove permite sumar, restar y eliminar', async () => {
-        const onChangeQuantity = jasmine.createSpy('onChangeQuantity');
-        const onRemove = jasmine.createSpy('onRemove');
+        const onChangeQuantity = jest.fn();
+        const onRemove = jest.fn();
         render(<CartTable items={items} onChangeQuantity={onChangeQuantity} onRemove={onRemove} />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Sumar Café Etiopía' }));

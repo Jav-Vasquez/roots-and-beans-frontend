@@ -43,7 +43,7 @@ describe('Componente ProductCard', () => {
     });
 
     it('ejecuta la función onAdd al hacer clic en Agregar', async () => {
-        const onAdd = jasmine.createSpy('onAdd');
+        const onAdd = jest.fn();
         renderCard(product, onAdd);
 
         await userEvent.click(screen.getByRole('button', { name: /agregar café etiopía/i }));
@@ -55,7 +55,7 @@ describe('Componente ProductCard', () => {
         renderCard({ ...product, stock: 0 });
 
         const button = screen.getByRole('button', { name: /agregar café etiopía/i });
-        expect(button.disabled).toBeTrue();
+        expect(button.disabled).toBe(true);
         expect(button.textContent).toBe('Sin stock');
     });
 });
