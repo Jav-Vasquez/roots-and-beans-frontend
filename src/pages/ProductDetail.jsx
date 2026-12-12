@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Row, Col, Badge, Button, Alert, InputGroup, Form } from 'react-bootstrap';
 import ProductGrid from '../components/products/ProductGrid';
+import Loading from '../components/common/Loading';
 import { useCart } from '../context/AppContext';
-import { getProductById, getProducts } from '../data/db';
+import { getProduct, getProducts } from '../services/productService';
+import useFetch from '../hooks/useFetch';
 import { formatPrice } from '../utils/helpers';
 
 function ProductDetail() {
@@ -12,7 +14,9 @@ function ProductDetail() {
     const [quantity, setQuantity] = useState(1);
     const [added, setAdded] = useState(false);
 
-    const product = getProductById(id);
+    // ruta dinamica: el id de la url se usa para pedir el producto (GET /api/products/:id)
+    const { data: product, loading, error } = useFetch(() => getProduct(id), [id]);
+    const { data: allProducts } = useFetch(getProducts, []);
 
     // al pasar a otro producto (relacionados) se reinicia la cantidad y el mensaje
     useEffect(() => {
@@ -20,17 +24,22 @@ function ProductDetail() {
         setAdded(false);
     }, [id]);
 
-    if (!product) {
+    if (loading) {
+        return <Loading />;
+    }
+
+    if (error || !product) {
         return (
             <div className="text-center">
                 <h2>Producto no encontrado</h2>
+                <p className="text-muted">{error}</p>
                 <Link to="/productos">Volver a productos</Link>
             </div>
         );
     }
 
     // productos de la misma categoria, sin contar el actual
-    const related = getProducts()
+    const related = (allProducts || [])
         .filter(p => p.category === product.category && p.id !== product.id)
         .slice(0, 4);
 
@@ -47,7 +56,7 @@ function ProductDetail() {
 
     return (
         <>
-            <Row className="g-4 mb-5">
+            <Row as="article" className="g-4 mb-5">
                 <Col xs={12} md={6}>
                     <img src={product.imageUrl} className="img-fluid rounded w-100" alt={`Imagen de ${product.name}`} />
                 </Col>
