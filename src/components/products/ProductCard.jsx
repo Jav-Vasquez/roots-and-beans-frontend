@@ -7,7 +7,8 @@ export default function ProductCard({ product, onAdd }) {
     const noStock = stock === 0;
 
     return (
-        <Card className="h-100 shadow-sm">
+        // cada tarjeta es un article: tiene sentido por si sola (un producto)
+        <Card as="article" className="h-100 shadow-sm">
             <Link to={`/productos/${id}`}>
                 <Card.Img variant="top" src={imageUrl} alt={`Imagen de ${name}`} loading="lazy" className="product-img" />
             </Link>
