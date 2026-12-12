@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Row, Col, Card } from 'react-bootstrap';
+import { Row, Col, Card, Alert } from 'react-bootstrap';
 import StatCard from '../../components/admin/StatCard';
-import { getOrders, getProducts, getUsers } from '../../data/db';
+import Loading from '../../components/common/Loading';
+import { getOrders } from '../../services/orderService';
+import { getProducts } from '../../services/productService';
+import { getUsers } from '../../services/userService';
+import useFetch from '../../hooks/useFetch';
 import { formatPrice } from '../../utils/helpers';
 
 const shortcuts = [
@@ -16,9 +20,13 @@ const shortcuts = [
 ];
 
 function Dashboard() {
-    const orders = getOrders();
-    const products = getProducts();
-    const users = getUsers();
+    // se piden las tres listas al mismo tiempo
+    const { data, loading, error } = useFetch(() => Promise.all([getOrders(), getProducts(), getUsers()]), []);
+
+    if (loading) return <Loading />;
+    if (error) return <Alert variant="danger">{error}</Alert>;
+
+    const [orders, products, users] = data;
 
     const paid = orders.filter(o => o.status === 'Pagada');
     const sales = paid.reduce((sum, o) => sum + o.total, 0);

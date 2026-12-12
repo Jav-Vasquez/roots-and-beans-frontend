@@ -1,11 +1,18 @@
-import { Row, Col, Card, Table, ProgressBar } from 'react-bootstrap';
-import { getOrders, getProducts, getCategories } from '../../data/db';
+import { Row, Col, Card, Table, ProgressBar, Alert } from 'react-bootstrap';
+import Loading from '../../components/common/Loading';
+import { getOrders } from '../../services/orderService';
+import { getProducts } from '../../services/productService';
+import { getCategories } from '../../services/categoryService';
+import useFetch from '../../hooks/useFetch';
 import { formatPrice } from '../../utils/helpers';
 
 function Reports() {
-    const orders = getOrders();
-    const products = getProducts();
-    const categories = getCategories();
+    const { data, loading, error } = useFetch(() => Promise.all([getOrders(), getProducts(), getCategories()]), []);
+
+    if (loading) return <Loading />;
+    if (error) return <Alert variant="danger">{error}</Alert>;
+
+    const [orders, products, categories] = data;
 
     const paid = orders.filter(o => o.status === 'Pagada');
     const rejected = orders.length - paid.length;
